@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<title>iPhone 回收估價</title>
+<style>
+  :root { --bg:#f2f2f7; --card:#fff; --text:#111; --muted:#6e6e73; --accent:#0a66ff; --line:#e5e5ea; --red:#e5383b; --orange:#d9822b;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; color: var(--text); background: var(--bg); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#000; --card:#1c1c1e; --text:#f2f2f7; --muted:#98989f; --line:#2c2c2e; --accent:#3b8bff; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; background: var(--bg); }
+  .app { max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; }
+  header { position: sticky; top: 0; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(12px); padding: 12px 16px 8px; z-index: 2; }
+  .nav { display: flex; align-items: center; min-height: 32px; }
+  .nav button { border: 0; background: none; color: var(--accent); font-size: 17px; padding: 4px 0; cursor: pointer; }
+  .nav .title { flex: 1; text-align: center; font-weight: 600; font-size: 17px; }
+  .nav .spacer { width: 64px; }
+  h1 { font-size: 30px; margin: 4px 0 8px; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .bar > div { height: 100%; background: var(--accent); transition: width .25s; }
+  main { padding: 0 16px; }
+  input[type=search], input[type=text], input[type=tel], select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; border: 0; border-radius: 10px; background: var(--card); color: var(--text); }
+  .section-title { font-size: 13px; color: var(--muted); margin: 20px 4px 6px; }
+  .list { background: var(--card); border-radius: 12px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .row:active { background: var(--line); }
+  .grow { flex: 1; min-width: 0; }
+  .sub { font-size: 13px; color: var(--muted); }
+  .price { color: var(--accent); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .tile { background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: 20px 8px; text-align: center; cursor: pointer; font: inherit; color: inherit; }
+  .tile b { display: block; font-size: 22px; margin-bottom: 4px; }
+  .tile.sel { border-color: var(--accent); }
+  .q-title { font-size: 20px; font-weight: 700; margin: 16px 0 4px; }
+  .opt { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 56px; margin-top: 10px; padding: 14px 16px; border-radius: 12px; border: 2px solid transparent; background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .opt.sel { border-color: var(--accent); }
+  .opt .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex: none; margin-left: 12px; }
+  .opt.sel .dot { border: 7px solid var(--accent); }
+  .kv { display: flex; justify-content: space-between; gap: 12px; }
+  .kv span:last-child { text-align: right; }
+  .btn { display: block; width: 100%; padding: 14px; border-radius: 12px; border: 0; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+  .btn.primary { background: var(--accent); color: #fff; }
+  .btn.secondary { background: var(--card); color: var(--accent); }
+  .btn:disabled { opacity: .45; }
+  .hero { background: var(--card); border-radius: 20px; padding: 28px 16px; text-align: center; margin-top: 12px; }
+  .hero .big { font-size: 32px; font-weight: 800; margin: 6px 0; letter-spacing: -.5px; }
+  .deducted { color: var(--orange); }
+  .err { color: var(--red); font-size: 13px; margin-top: 4px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 16px; }
+  .ok { color: #1a8f4c; font-weight: 600; }
+  .center { text-align: center; padding: 60px 0; color: var(--muted); }
+  label.f { display: block; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  label.f > * { margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header><div class="nav"><button id="back" hidden>‹ 上一步</button><span class="title" id="title"></span><span class="spacer"></span></div>
+    <div class="bar" id="bar" hidden><div></div></div></header>
+  <main id="view"><p class="center">載入中…</p></main>
+</div>
+<script type="module">
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const price = (n) => 'NT$' + Number(n).toLocaleString('en-US');
+const gb = (n) => (n >= 1024 && n % 1024 === 0 ? `${n / 1024}TB` : `${n}GB`);
+const view = document.getElementById('view');
+const S = { catalog: null, step: 'model', model: null, variant: null, qi: 0, answers: {}, quote: null, search: '' };
+
+async function api(method, path, body) {
+  const res = await fetch('/api/v1' + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json();
+  if (!res.ok) { const e = new Error(data?.error?.message || '發生錯誤'); e.fields = data?.error?.fields || {}; throw e; }
+  return data;
+}
+
+function header() {
+  const qs = S.catalog.questions;
+  const titles = { model: '', storage: S.model?.name, question: `機況 ${S.qi + 1}/${qs.length}`, review: '確認資料', result: '估價結果' };
+  document.getElementById('title').textContent = titles[S.step] || '';
+  document.getElementById('back').hidden = S.step === 'model' || S.step === 'result';
+  const bar = document.getElementById('bar');
+  bar.hidden = S.step === 'model' || S.step === 'result';
+  const total = qs.length + 2;
+  const p = { storage: 1, question: S.qi + 2, review: total }[S.step] || 0;
+  bar.firstElementChild.style.width = `${(p / total) * 100}%`;
+}
+
+function render() {
+  header();
+  window.scrollTo(0, 0);
+  ({ model: renderModels, storage: renderStorage, question: renderQuestion, review: renderReview, result: renderResult })[S.step]();
+}
+
+function renderModels() {
+  const q = S.search.trim().toLowerCase();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  const models = S.catalog.models.filter((m) => tokens.every((t) => m.name.toLowerCase().includes(t)));
+  const series = [...new Set(models.map((m) => m.series))];
+  const row = (m) => `<button class="row" data-model="${m.id}"><div class="grow"><div>${esc(m.name)}</div><div class="sub">${m.variants.map((v) => gb(v.storage_gb)).join(' · ')}</div></div>
+    <div style="text-align:right"><div class="sub">最高</div><div class="price">${price(Math.max(...m.variants.map((v) => v.max_price)))}</div></div></button>`;
+  view.innerHTML = `<h1>iPhone 回收估價</h1>
+    <input type="search" id="search" placeholder="搜尋機型，例如 15 Pro" value="${esc(S.search)}" aria-label="搜尋機型">
+    ${models.length ? series.map((s) => `<div class="section-title">${esc(s)}</div><div class="list">${models.filter((m) => m.series === s).map(row).join('')}</div>`).join('') : `<p class="center">找不到「${esc(S.search)}」</p>`}`;
+  const input = document.getElementById('search');
+  input.oninput = () => { S.search = input.value; renderModels(); const i = document.getElementById('search'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+}
+
+function renderStorage() {
+  view.innerHTML = `<div class="q-title">請選擇容量</div><div class="sub">可在「設定 → 一般 → 關於本機」查看</div>
+    <div class="grid">${S.model.variants.map((v) => `<button class="tile ${S.variant?.id === v.id ? 'sel' : ''}" data-variant="${v.id}"><b>${gb(v.storage_gb)}</b><span class="sub">最高 ${price(v.max_price)}</span></button>`).join('')}</div>`;
+}
+
+function renderQuestion() {
+  const q = S.catalog.questions[S.qi];
+  view.innerHTML = `<div class="q-title">${esc(q.title)}</div>${q.help ? `<div class="sub">ⓘ ${esc(q.help)}</div>` : ''}
+    ${q.options.map((o) => `<button class="opt ${S.answers[q.key] === o.id ? 'sel' : ''}" data-option="${o.id}"><span>${esc(o.label)}</span><span class="dot"></span></button>`).join('')}`;
+}
+
+function renderReview() {
+  const qs = S.catalog.questions;
+  view.innerHTML = `<div class="section-title">手機</div><div class="list">
+      <div class="row kv"><span>機型</span><span>${esc(S.model.name)}</span></div>
+      <div class="row kv"><span>容量</span><span>${gb(S.variant.storage_gb)}</span></div></div>
+    <div class="section-title">機況（點選可修改）</div><div class="list">
+      ${qs.map((q, i) => `<button class="row kv" data-edit="${i}"><span class="sub">${esc(q.title)}</span><span>${esc(q.options.find((o) => o.id === S.answers[q.key])?.label || '未回答')}</span></button>`).join('')}</div>
+    <button class="btn primary" id="submit">查看估價</button><p class="err" id="submit-err"></p>`;
+  document.getElementById('submit').onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = '估價中…';
+    try {
+      S.quote = await api('POST', '/quotes', { variant_id: S.variant.id, answers: S.answers, platform: 'web' });
+      S.step = 'result'; render();
+    } catch (err) { document.getElementById('submit-err').textContent = err.message; e.target.disabled = false; e.target.textContent = '查看估價'; }
+  };
+}
+
+function renderResult() {
+  const q = S.quote;
+  const range = q.price_low === q.price_high ? price(q.price_high) : `${price(q.price_low)} ~ ${price(q.price_high)}`;
+  view.innerHTML = `<div class="hero"><div class="sub">${esc(q.model_name)} ${gb(q.storage_gb)}</div>
+      ${q.accepted ? `<div style="margin-top:8px">預估回收價</div><div class="big" id="quote-price">${range}</div>`
+        : `<div class="big" style="color:var(--red)" id="quote-rejected">很抱歉，無法收購</div>${q.reasons.map((r) => `<div class="sub">${esc(r)}</div>`).join('')}`}</div>
+    <div class="section-title">您填寫的機況</div><div class="list">${q.answers.map((a) => `<div class="row kv"><span class="sub">${esc(a.title)}</span><span class="${a.deducted ? 'deducted' : ''}">${esc(a.label)}</span></div>`).join('')}</div>
+    <p class="note">${esc(q.disclaimer)}</p>
+    ${q.accepted ? `<div id="lead">
+      <div class="section-title">預約回收</div>
+      <label class="f">姓名<input type="text" id="l-name" autocomplete="name"></label><div class="err" data-err="name"></div>
+      <label class="f">手機號碼<input type="tel" id="l-phone" inputmode="tel" autocomplete="tel"></label><div class="err" data-err="phone"></div>
+      <label class="f">方便聯絡時段<select id="l-time"><option>不限</option><option>平日白天</option><option>平日晚上</option><option>假日</option></select></label>
+      <label class="f">備註（選填）<textarea id="l-note" rows="2"></textarea></label>
+      <button class="btn primary" id="l-send">送出預約</button><p class="err" id="l-err"></p></div>` : ''}
+    <button class="btn secondary" id="restart">重新估價</button>`;
+  document.getElementById('restart').onclick = () => { Object.assign(S, { step: 'model', model: null, variant: null, qi: 0, answers: {}, quote: null }); render(); };
+  const send = document.getElementById('l-send');
+  if (send) send.onclick = async () => {
+    document.querySelectorAll('[data-err]').forEach((e) => { e.textContent = ''; });
+    document.getElementById('l-err').textContent = '';
+    send.disabled = true;
+    try {
+      const r = await api('POST', '/leads', { quote_id: q.id, name: document.getElementById('l-name').value, phone: document.getElementById('l-phone').value,
+        contact_time: document.getElementById('l-time').value, note: document.getElementById('l-note').value });
+      document.getElementById('lead').innerHTML = `<p class="ok" id="lead-ok">✓ ${esc(r.message)}</p>`;
+    } catch (err) {
+      send.disabled = false;
+      const fields = Object.entries(err.fields || {});
+      fields.forEach(([k, m]) => { const el = document.querySelector(`[data-err="${k}"]`); if (el) el.textContent = m; });
+      if (!fields.length) document.getElementById('l-err').textContent = err.message;
+    }
+  };
+}
+
+view.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const qs = S.catalog.questions;
+  if (b.dataset.model) {
+    const m = S.catalog.models.find((x) => x.id === Number(b.dataset.model));
+    if (S.model?.id !== m.id) S.variant = null;
+    S.model = m;
+    if (m.variants.length === 1) { S.variant = m.variants[0]; S.qi = 0; S.step = 'question'; } else S.step = 'storage';
+  } else if (b.dataset.variant) {
+    S.variant = S.model.variants.find((v) => v.id === Number(b.dataset.variant)); S.qi = 0; S.step = 'question';
+  } else if (b.dataset.option) {
+    S.answers[qs[S.qi].key] = Number(b.dataset.option);
+    if (S.qi + 1 < qs.length) S.qi++; else S.step = 'review';
+  } else if (b.dataset.edit) {
+    S.qi = Number(b.dataset.edit); S.step = 'question';
+  } else return;
+  render();
+});
+
+document.getElementById('back').onclick = () => {
+  if (S.step === 'storage') S.step = 'model';
+  else if (S.step === 'question') { if (S.qi > 0) S.qi--; else S.step = S.model.variants.length > 1 ? 'storage' : 'model'; }
+  else if (S.step === 'review') { S.step = 'question'; S.qi = S.catalog.questions.length - 1; }
+  render();
+};
+
+api('GET', '/catalog').then((c) => { S.catalog = c; render(); })
+  .catch(() => { view.innerHTML = '<p class="center">無法載入，請確認網路後重新整理</p>'; });
+</script>
+</body>
+</html>

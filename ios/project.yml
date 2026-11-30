@@ -1,0 +1,48 @@
+# XcodeGen 設定：在 Mac 上執行 `brew install xcodegen && xcodegen` 產生 BuybackApp.xcodeproj
+name: BuybackApp
+options:
+  bundleIdPrefix: com.example.buyback   # 上架前改成業主的 Bundle ID
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  BuybackKit:
+    path: .
+targets:
+  BuybackApp:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    dependencies:
+      - package: BuybackKit
+    settings:
+      base:
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: "回收估價"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+      configs:
+        Debug:
+          INFOPLIST_KEY_API_BASE_URL: "http://localhost:3000"
+        Release:
+          INFOPLIST_KEY_API_BASE_URL: "https://api.your-domain.com"
+    info:
+      path: App/Resources/Info.plist
+      properties:
+        API_BASE_URL: $(INFOPLIST_KEY_API_BASE_URL)
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+  BuybackKitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests/BuybackKitTests]
+    dependencies:
+      - package: BuybackKit
+schemes:
+  BuybackApp:
+    build: { targets: { BuybackApp: all } }
+    test: { targets: [BuybackKitTests] }

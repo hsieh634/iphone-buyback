@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>回收報價管理後台</title>
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <section id="login-view" class="login" hidden>
+    <form id="login-form" class="card login-card">
+      <h1>回收報價管理後台</h1>
+      <label>帳號 <input name="username" autocomplete="username" required></label>
+      <label>密碼 <input name="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button class="primary" type="submit">登入</button>
+    </form>
+  </section>
+
+  <div id="app-view" class="layout" hidden>
+    <nav class="sidebar">
+      <div class="brand">回收報價後台</div>
+      <a href="#dashboard" data-tab="dashboard">總覽</a>
+      <a href="#prices" data-tab="prices">機型與價格</a>
+      <a href="#bulk" data-tab="bulk">批次調價</a>
+      <a href="#csv" data-tab="csv">CSV 匯入／匯出</a>
+      <a href="#rules" data-tab="rules">機況扣價規則</a>
+      <a href="#simulate" data-tab="simulate">估價試算</a>
+      <a href="#leads" data-tab="leads">預約名單</a>
+      <a href="#quotes" data-tab="quotes">估價紀錄</a>
+      <a href="#audit" data-tab="audit">異動紀錄</a>
+      <a href="#settings" data-tab="settings">系統設定</a>
+      <div class="me"><span id="me-name"></span> <button id="logout" class="link">登出</button></div>
+    </nav>
+    <main id="main"></main>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
