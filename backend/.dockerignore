@@ -1,0 +1,7 @@
+node_modules
+test
+*.db
+*.db-*
+backups
+npm-debug.log
+.DS_Store

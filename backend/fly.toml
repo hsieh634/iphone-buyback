@@ -1,0 +1,37 @@
+# Fly.io 部署（在 backend/ 目錄執行）：
+#   fly launch --no-deploy --copy-config --name <你的 app 名稱>
+#   fly volumes create buyback_data --region nrt --size 1
+#   fly secrets set ADMIN_PASSWORD='至少10字元的密碼'
+#   fly deploy
+app = "iphone-buyback"
+primary_region = "nrt"          # 東京，離台灣最近
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  DB_FILE = "/data/buyback.db"
+
+# SQLite 只能單機寫入：固定 1 台機器、不自動停機
+[[mounts]]
+  source = "buyback_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/healthz"
+    timeout = "3s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

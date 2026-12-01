@@ -4,3 +4,6 @@ node_modules/
 .build/
 .swiftpm/
 test-results/
+.env
+.sandbox-ca.crt
+backups/

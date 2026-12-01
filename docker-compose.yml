@@ -1,0 +1,37 @@
+# VPS 部署：app（API + 後台）+ Caddy（自動申請 Let's Encrypt HTTPS 憑證）
+# 用法：cp .env.example .env && 編輯 .env && docker compose up -d --build
+services:
+  app:
+    build: ./backend
+    image: iphone-buyback:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - app-data:/data
+    expose:
+      - "3000"
+    stop_grace_period: 15s
+
+  caddy:
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?請在 .env 設定 DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

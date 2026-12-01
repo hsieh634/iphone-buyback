@@ -1,6 +1,6 @@
 # iPhone 回收報價系統 MVP
 
-架構分析與評估見 [ARCHITECTURE.md](ARCHITECTURE.md)。
+架構分析與評估見 [ARCHITECTURE.md](ARCHITECTURE.md)；部署方式見 [DEPLOY.md](DEPLOY.md)。
 
 ```
 backend/   Node.js API + 估價引擎 + 管理後台(/admin) + 消費者流程網頁預覽(/app)
@@ -19,10 +19,18 @@ cd backend && npm install && npm start
 
 環境變數：`PORT`、`DB_FILE`（預設 buyback.db）、`ADMIN_USER`、`ADMIN_PASSWORD`。
 
+或用 Docker（需先建立 `.env`，見 `.env.example`）：
+
+```bash
+docker compose up -d --build
+```
+
+維運指令：`npm run backup`（線上備份）、`npm run set-password -- <帳號> <密碼> [admin|editor]`。
+
 ## 測試
 
 ```bash
-cd backend && npm test                      # 單元 + API 整合 + Playwright E2E（36 項）
+cd backend && npm test                      # 單元 + API 整合 + 伺服器行程 + Playwright E2E（41 項）
 cd ios && swift test                        # Swift 單元測試
 BUYBACK_API_URL=http://127.0.0.1:3000 swift test   # 加上對真實後端的契約測試
 ```
